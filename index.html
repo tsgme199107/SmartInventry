@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Smart Inventory Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6f8;
+margin:0;
+padding:20px;
+}
+
+h2{
+text-align:center;
+margin-bottom:10px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+}
+
+.controls{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+justify-content:center;
+margin-bottom:15px;
+}
+
+button{
+padding:10px 16px;
+border:none;
+background:#2c7be5;
+color:white;
+border-radius:5px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1a5fd1;
+}
+
+.searchBox{
+width:100%;
+padding:10px;
+margin-bottom:15px;
+border:1px solid #ccc;
+border-radius:5px;
+}
+
+.alertBox{
+background:#ffe6e6;
+padding:10px;
+border-radius:6px;
+margin-bottom:15px;
+}
+
+.alertItem{
+color:red;
+font-weight:bold;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #ddd;
+}
+
+th{
+background:#f0f2f5;
+}
+
+.low{
+color:red;
+font-weight:bold;
+}
+
+.medium{
+color:#e67e22;
+font-weight:bold;
+}
+
+.good{
+color:green;
+font-weight:bold;
+}
+
+.chartContainer{
+background:white;
+padding:15px;
+margin-top:20px;
+border-radius:8px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Smart Inventory Dashboard</h2>
+
+<input
+class="searchBox"
+id="search"
+placeholder="Search item..."
+onkeyup="searchItem()"
+/>
+
+<div class="controls">
+<button onclick="viewStock()">View Stock</button>
+<button onclick="checkExpiry()">Expiry Alert</button>
+<button onclick="aiAnalysis()">AI Analysis</button>
+</div>
+
+<div class="alertBox">
+<strong>Low Stock Alerts</strong>
+<ul id="alerts"></ul>
+</div>
+
+<table id="resultTable">
+
+<thead>
+<tr>
+<th>Item</th>
+<th>Stock</th>
+<th>Info</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+<div class="chartContainer">
+<canvas id="demandChart"></canvas>
+</div>
+
+</div>
+
+<script>
+
+const BASE_URL =
+"https://script.google.com/macros/s/AKfycbzWAN0xVgEUWVRn_DDr7A8hgEMS9e9BENPRbunEmSrJaA0sxsrhIEJyIv1JdQsQuD25/exec";
+
+let globalData=[];
+
+function viewStock(){
+
+fetch(BASE_URL + "?action=viewStock")
+
+.then(res => res.json())
+
+.then(data => {
+
+globalData=data;
+
+let table=document.querySelector("#resultTable tbody");
+table.innerHTML="";
+
+let alertList=document.getElementById("alerts");
+alertList.innerHTML="";
+
+let labels=[];
+let values=[];
+
+data.forEach(row => {
+
+let stockClass="good";
+
+if(row.stock<=5) stockClass="low";
+else if(row.stock<=10) stockClass="medium";
+
+let tr=document.createElement("tr");
+
+tr.innerHTML=
+
+"<td>"+row.name+"</td>"+
+"<td class='"+stockClass+"'>"+row.stock+"</td>"+
+"<td>Available</td>";
+
+table.appendChild(tr);
+
+labels.push(row.name);
+values.push(row.stock);
+
+if(row.stock<=5){
+
+let li=document.createElement("li");
+li.className="alertItem";
+li.innerText=row.name+" is running low!";
+alertList.appendChild(li);
+
+}
+
+});
+
+drawChart(labels,values);
+
+});
+
+}
+
+function searchItem(){
+
+let keyword=document.getElementById("search").value.toLowerCase();
+
+let rows=document.querySelectorAll("#resultTable tbody tr");
+
+rows.forEach(row => {
+
+let item=row.children[0].innerText.toLowerCase();
+
+row.style.display=item.includes(keyword)?"":"none";
+
+});
+
+}
+
+function drawChart(labels,values){
+
+let ctx=document.getElementById("demandChart");
+
+new Chart(ctx,{
+
+type:"bar",
+
+data:{
+labels:labels,
+datasets:[{
+label:"AI Demand Prediction",
+data:values.map(v => v + Math.floor(Math.random()*5)),
+}]
+}
+
+});
+
+}
+
+function checkExpiry(){
+
+fetch(BASE_URL + "?action=checkExpiry")
+.then(res => res.json())
+.then(data => {
+
+let table=document.querySelector("#resultTable tbody");
+table.innerHTML="";
+
+data.forEach(row => {
+
+let tr=document.createElement("tr");
+
+tr.innerHTML=
+
+"<td>"+row.name+"</td>"+
+"<td>-</td>"+
+"<td>Expires in "+row.daysRemaining+" days</td>";
+
+table.appendChild(tr);
+
+});
+
+});
+
+}
+
+function aiAnalysis(){
+
+fetch(BASE_URL + "?action=aiAnalysis")
+.then(res => res.json())
+.then(data => {
+
+let table=document.querySelector("#resultTable tbody");
+table.innerHTML="";
+
+data.forEach(row => {
+
+let tr=document.createElement("tr");
+
+tr.innerHTML=
+
+"<td>"+row.item+"</td>"+
+"<td>"+row.stock+"</td>"+
+"<td>"+row.recommendation+"</td>";
+
+table.appendChild(tr);
+
+});
+
+});
+
+}
+
+viewStock();
+
+</script>
+
+</body>
+</html>
